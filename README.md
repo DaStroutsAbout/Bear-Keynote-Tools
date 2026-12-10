@@ -8,6 +8,28 @@ Full user documentation for the three formatting scripts is in **Inspection_Repo
 
 ## Tools
 
+### Keynote Tools 3.0 (V2 template, in testing)
+
+The version for the V2 report template. Keynote Tools 2.2 stays as it is until 3.0 is proven. Same menu as 2.2, plus a fifth program. Everything is found by what it is (title text, size, style, position), never by slide number.
+
+**1: Organize All Slides (with arrows)**
+First does the front pages (Program 5). Then, on every visible "Observed Condition…" page: photos into the grid, Item Image labels made fresh and numbered by position (continuing across cont'd pages), arrows on every photo except the floor elevation map, the page's keyword label (SURFACE DRAINAGE, HORIZONTAL CRACKING, WELL WITHIN GUIDELINE…) deleted, and the body text placed below or beside the photos. Extra photos go on a cont'd page; body text that won't fit goes on a text-only cont'd page. Regional Data pages, floor plans and all other pages are left alone. Running it twice gives the same result.
+
+**2: Fix One Slide (reset photo order, with arrows)** — Program 1 for the slide showing in Keynote.
+
+**3: Fix One Slide (keep photo order, no arrows)** — each photo snaps to its nearest free grid slot in reading order (gaps you left are kept); labels are renumbered; existing arrows are left alone.
+
+**4: Condense Slides** — 2.2's merge rule, but only between visible Observed Condition pages, and it checks the paste landed before deleting a page. Keynote must stay in front while it runs (it uses copy/paste).
+
+**5: Front Pages (cover, intro, conclusion)**
+- **Cover:** the photo dropped in the cover frame is replaced by its full-resolution original from inside the report, centre-cropped to 727 × 421, with no border. The "Edit Mask" note is deleted.
+- **Intro:** "Dear XX" gets the client's first name and "built in XX" the year built, from the prep file in the inspection folder (`job.json` or `_bear/inspection.json`); prep's loose year cue box is deleted. The letter sits 18 pt under the attachments list and the description 15 pt under the letter, both centred (the gap above the letter closes to 8 pt only if the description would run past the page number).
+- **Conclusion:** the visible "XX REPORT" label is deleted. For a homeowner client the HOMEOWNER CONCLUSION block replaces the standard conclusion; for anyone else it is moved off the page.
+
+**Seismic page:** the CGS zone labels ("Landslide", …) are moved just off the page to the right, so whoever writes the report still sees them.
+
+**Running without the menu (hotkeys):** `osascript "Keynote Tools 3.0.scpt" organize-all` (also `fix-slide`, `fix-slide-keep`, `condense`, `front-pages`, or `1`–`5`). `hammerspoon/bear_keynote.lua` puts these on ⌃⌥1–5 while Keynote is in front.
+
 ### Keynote Tools (v2.2)
 
 The primary formatting tool for new inspection reports. Presents a menu at launch with four programs:
@@ -125,6 +147,14 @@ The primary use case is uploading the resulting `.txt` files into a Claude proje
 ---
 
 ## Notes for Developers
+
+### Keynote Tools 3.0
+- The source is `src/Keynote Tools 3.0.applescript` (plain text, so changes show in git). Run `./build.sh` to compile it into `Keynote Tools 3.0.scpt`.
+- Labels are made with `make new text item` and given the font, size and colour of an existing label (Helvetica Bold 12 black if the page has none), so no clipboard is needed. Cont'd pages are made with `duplicate slide`. Only Condense still uses copy/paste.
+- Keynote won't let a script delete a slide's two built-in (empty) placeholder boxes; deletes skip anything Keynote refuses.
+- When a page is split, it is duplicated before anything moves. The copy and the original keep every item in the same order, so photos are matched by their index, never by a parking position (Keynote doesn't always put an item where a script asks when that's far off the page).
+
+### Keynote Tools 2.2 and earlier
 
 - All scripts run from Script Editor as plain `.applescript` files. Exporting as compiled apps introduces macOS Accessibility permission issues, especially for programs that use keyboard shortcuts.
 - Programs that use clipboard keystrokes (`cmd+A`, `cmd+C`, `cmd+V`) require Keynote to remain frontmost throughout their run. This includes label creation, continuation slides, and Condense.
