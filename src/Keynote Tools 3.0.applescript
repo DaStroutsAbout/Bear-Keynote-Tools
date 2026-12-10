@@ -27,8 +27,8 @@
 --      osascript "Keynote Tools 3.0.scpt" organize-all
 --    Programs: organize-all, fix-slide, fix-slide-keep, condense,
 --    front-pages (or 1-5). Without an argument the menu is shown.
---    fix-slide / fix-slide-keep take an optional slide number
---    (default: the slide showing in Keynote).
+--    fix-slide / fix-slide-keep take an optional slide position in the
+--    file, skipped slides included (default: the slide showing in Keynote).
 -- ============================================================
 
 property SLIDE_W : 768
@@ -1069,6 +1069,32 @@ on place_body_top(theDoc, i, bw)
 	end tell
 end place_body_top
 
+-- The slide showing in Keynote, as its position in the file. Keynote's own
+-- "slide number" leaves skipped slides out, so it can't be used as an index.
+on current_slide_index(theDoc)
+	tell application "Keynote"
+		set cs to current slide of theDoc
+		set n to count of slides of theDoc
+		repeat with k from 1 to n
+			if (slide k of theDoc) is cs then return k
+		end repeat
+		return slide number of cs
+	end tell
+end current_slide_index
+
+-- The number Keynote shows for slide i (skipped slides aren't numbered),
+-- so messages match what the inspector sees.
+on shown_number(theDoc, i)
+	try
+		tell application "Keynote"
+			if skipped of slide i of theDoc then return (i as text) & " (skipped)"
+			return (slide number of slide i of theDoc) as text
+		end tell
+	on error
+		return i as text
+	end try
+end shown_number
+
 -- =====================================================
 -- PROGRAM 1: ORGANIZE ALL SLIDES
 -- =====================================================
@@ -1090,7 +1116,7 @@ on program_organize_all(theDoc)
 			on error errMsg
 				-- skip any page the failed step added, so nothing is redone
 				tell application "Keynote" to set add to (count of slides of theDoc) - nslides
-				my add_note("Page " & i & " (" & (my slide_title_text(theDoc, i)) & "): " & errMsg)
+				my add_note("Slide " & (my shown_number(theDoc, i)) & " (" & (my slide_title_text(theDoc, i)) & "): " & errMsg)
 			end try
 		end if
 		set i to i + 1 + add
@@ -1107,14 +1133,14 @@ on program_fix_slide(theDoc, keep_order, with_arrows)
 	if arg_slide > 0 then
 		set i to arg_slide
 	else
-		tell application "Keynote" to set i to slide number of current slide of theDoc
+		set i to my current_slide_index(theDoc)
 	end if
 	if not my is_condition_slide(theDoc, i) then
-		return "Slide " & i & " isn't a visible Observed Condition page, so nothing was changed."
+		return "Slide " & (my shown_number(theDoc, i)) & " isn't a visible Observed Condition page, so nothing was changed."
 	end if
 	if with_arrows then my init_arrows(theDoc)
 	set add to my organize_slide(theDoc, i, keep_order, with_arrows, my start_number(theDoc, i))
-	set s to "Slide " & i & " organized"
+	set s to "Slide " & (my shown_number(theDoc, i)) & " organized"
 	if add > 0 then set s to s & " (" & add & " cont'd page(s) added)"
 	return s & "."
 end program_fix_slide
@@ -1273,7 +1299,9 @@ on merge_into(theDoc, i, prev_i, shift_y)
 		end if
 	end repeat
 	if not landed then
-		error "Condense stopped at slide " & i & ": the paste onto slide " & prev_i & " didn't land, so slide " & i & " was kept. Check slide " & prev_i & " and run Condense again."
+		set a_n to my shown_number(theDoc, i)
+		set b_n to my shown_number(theDoc, prev_i)
+		error "Condense stopped at slide " & a_n & ": the paste onto slide " & b_n & " didn't land, so slide " & a_n & " was kept. Check slide " & b_n & " and run Condense again."
 	end if
 	tell application "Keynote" to delete slide i of theDoc
 end merge_into
