@@ -64,6 +64,13 @@ of the dumps are in this session's scratchpad `brainstorm/` folder: `before.json
 4. Intro: also fill "Dear XX" (first name?) and the year from the prep file, or only fix positions?
 5. David's notes cut off at "And then also shift the…". What was the last thing?
 
+### David's answers (Dec 10, given in the master Keynote program session)
+1. Cover: **drop the black border**.
+2. Seismic zone label: **move it off the page** beside the slide (writer still sees it, it doesn't print).
+3. Homeowner conclusion: **swap it in automatically** when the client type is Homeowner.
+4. Intro: **fill "Dear <first name>" and the year built** from the prep file, then fix positions.
+5. Still open: the cut-off note ("And then also shift the…").
+
 ## Other facts it established
 - Prep's template setting now points at "PRIMARY - MAKE A COPY DO NOT EDIT" (the Dec 9 missing-folder
   problem is fixed).
