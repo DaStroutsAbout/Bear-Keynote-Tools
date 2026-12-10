@@ -911,6 +911,10 @@ on clean_copy(theDoc, i, keep_photos, keep_body, new_title)
 	set title_rec to my find_title(tlist of S)
 	set body_rec to missing value
 	if keep_body then set body_rec to my find_body(tlist of S)
+	-- rename the title first: deleting items renumbers the rest
+	if title_rec is not missing value then
+		tell application "Keynote" to set object text of text item (idx of title_rec) of slide i of theDoc to new_title
+	end if
 	set tdels to {}
 	repeat with r in (tlist of S)
 		set r to contents of r
@@ -973,9 +977,6 @@ on clean_copy(theDoc, i, keep_photos, keep_body, new_title)
 			end repeat
 		end tell
 	end tell
-	if title_rec is not missing value then
-		tell application "Keynote" to set object text of text item (idx of title_rec) of slide i of theDoc to new_title
-	end if
 end clean_copy
 
 -- Body text placement (2.2's rules for the portrait grid; the landscape
