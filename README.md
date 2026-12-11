@@ -65,6 +65,14 @@ The reset-order program (Keynote Tools Program 2) is not included.
 
 ---
 
+### Re-Inspection Tools 2.3 (v1.3, Dec 11, 2026)
+
+A stopgap until Keynote Tools 3.0 takes over re-inspections: 2.2 with flexibility for original reports made with older templates. Same menu and behaviour, except:
+- Sizes are recognized with a tolerance and by shape, not exact numbers: a photo is any image at least 140 × 140, a wide photo is 400–600 wide, a landscape photo 300–400 wide, and a map is the 668 × 411 floor elevation map or any full-width image. The map's label goes 6 pt under the map whatever its height.
+- Organize Entire Report only touches visible Observed Condition pages, so Regional Data, Underlying Geology, the floor plan and hidden template pages are never rearranged. Page titles are found by position, not as the first text near the top.
+- A page keyword label is only deleted if its first line is all caps.
+- Arrows and the Re-Inspection label image are found next to the report, else in `~/Desktop/DS - Insp - TEMPLATE/Arrows`, else next to the script (prep's re-inspection folders have no Arrows folder).
+
 ### Re-Inspection Tools (v1.2)
 
 Handles the additional steps specific to re-inspection report preparation, where original photos are carried forward and new re-inspection photos are added. Presents a menu at launch with five programs:
