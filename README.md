@@ -71,7 +71,7 @@ A stopgap until Keynote Tools 3.0 takes over re-inspections: 2.2 with flexibilit
 - Sizes are recognized with a tolerance and by shape, not exact numbers: a photo is any image at least 140 × 140, a wide photo is 400–600 wide, a landscape photo 300–400 wide, and a map is the 668 × 411 floor elevation map or any full-width image. The map's label goes 6 pt under the map whatever its height.
 - Organize Entire Report only touches visible Observed Condition pages, so Regional Data, Underlying Geology, the floor plan and hidden template pages are never rearranged. Page titles are found by position, not as the first text near the top.
 - A page keyword label is only deleted if its first line is all caps.
-- Arrows and the Re-Inspection label image are found next to the report, else in `~/Desktop/DS - Insp - TEMPLATE/Arrows`, else next to the script (prep's re-inspection folders have no Arrows folder).
+- Arrows and the Re-Inspection label image are found next to the report, else in the PRIMARY starter folder's Arrows in Dropbox (CA Completed Inspections), else `~/Desktop/DS - Insp - TEMPLATE/Arrows`, else next to the script (prep's re-inspection folders have no Arrows folder).
 
 ### Re-Inspection Tools (v1.2)
 

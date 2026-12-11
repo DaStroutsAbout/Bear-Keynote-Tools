@@ -9,8 +9,9 @@
 --   pages (never Regional Data, Underlying Geology, floor plan or other
 --   pages); page titles are found by position on the page, not the
 --   first text near the top; page keyword labels must be all caps;
---   arrows are found next to the report, else in the TEMPLATE folder
---   on the Desktop, else next to this script.
+--   arrows are found next to the report, else in the PRIMARY starter
+--   folder in Dropbox, else the TEMPLATE folder on the Desktop, else
+--   next to this script.
 -- Bundles four tools used during re-inspection report preparation:
 --   1 - Expand Slides: splits condensed slides back to one block per page
 --   2 - Organize Entire Report (Re-Inspection): runs the re-inspection
@@ -508,10 +509,11 @@ else if program_choice is "2 - Organize Entire Report (Re-Inspection)" or progra
 		set theFile to POSIX path of (choose file with prompt "Select the Keynote file:" of type {"key"})
 	end if
 	set folderPath to do shell script "dirname " & quoted form of theFile
-	-- Arrows folder: next to the report, else the TEMPLATE folder on the
+	-- Arrows folder: next to the report, else the PRIMARY starter folder in
+	-- Dropbox (CA Completed Inspections), else the TEMPLATE folder on the
 	-- Desktop, else next to this script (re-inspection folders often have none)
 	set arrowDir to folderPath & "/Arrows"
-	set arrow_candidates to {folderPath & "/Arrows", (POSIX path of (path to desktop folder)) & "DS - Insp - TEMPLATE/Arrows"}
+	set arrow_candidates to {folderPath & "/Arrows", (POSIX path of (path to home folder)) & "Library/CloudStorage/Dropbox-BEAREngineering/CA Completed Inspections/CA - Insp - Starter Folder - PRIMARY - MAKE A COPY DO NOT EDIT/Arrows", (POSIX path of (path to desktop folder)) & "DS - Insp - TEMPLATE/Arrows"}
 	try
 		set end of arrow_candidates to (do shell script "dirname " & quoted form of (POSIX path of (path to me))) & "/Arrows"
 	end try
@@ -2636,9 +2638,10 @@ else if program_choice is "5 - Condense Slides" then
 	-- === Add Re-Inspection label to all visible slides in range ===
 	-- Range: slide 1 through one slide past the last slide containing a 200x267 image.
 	-- Skips hidden slides. Places a width-80 label image at x=680, y=7 on each.
-	-- the label image: next to the report, else the TEMPLATE folder, else next to this script
+	-- the label image: next to the report, else the PRIMARY starter folder,
+	-- else the TEMPLATE folder on the Desktop, else next to this script
 	set label_path to folderPath & "/Arrows/Re-Inspection_Label.png"
-	set label_candidates to {label_path, (POSIX path of (path to desktop folder)) & "DS - Insp - TEMPLATE/Arrows/Re-Inspection_Label.png"}
+	set label_candidates to {label_path, (POSIX path of (path to home folder)) & "Library/CloudStorage/Dropbox-BEAREngineering/CA Completed Inspections/CA - Insp - Starter Folder - PRIMARY - MAKE A COPY DO NOT EDIT/Arrows/Re-Inspection_Label.png", (POSIX path of (path to desktop folder)) & "DS - Insp - TEMPLATE/Arrows/Re-Inspection_Label.png"}
 	try
 		set end of label_candidates to (do shell script "dirname " & quoted form of (POSIX path of (path to me))) & "/Arrows/Re-Inspection_Label.png"
 	end try
