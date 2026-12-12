@@ -1311,84 +1311,87 @@ end is_top_badge
 -- a copy of page i: if the paste doesn't land, the copy goes and page i is
 -- left exactly as it was.
 on merge_into(theDoc, i, prev_i, shift_y)
-	tell application "Keynote" to duplicate slide i of theDoc to after slide i of theDoc
-	set w to i + 1
-	-- off-page items, the page number and the Re-Inspection label stay behind
-	tell application "Keynote"
-		tell slide w of theDoc
-			repeat with k from (count of iwork items) to 1 by -1
-				try
-					set itm to iwork item k
-					set p to position of itm
-					set ww to width of itm
-					set hh to height of itm
-					set x to item 1 of p
-					set y to item 2 of p
-					if (x > 700 and y > 950 and ww < 60) or not my overlaps_page(x, y, ww, hh) or my is_top_badge(x, y, ww, hh) then
-						delete itm
-					else
-						set position of itm to {x, y + shift_y}
-					end if
-				end try
-			end repeat
+	-- a busy Keynote can take longer than the usual 2 minutes to answer
+	with timeout of 600 seconds
+		tell application "Keynote" to duplicate slide i of theDoc to after slide i of theDoc
+		set w to i + 1
+		-- off-page items, the page number and the Re-Inspection label stay behind
+		tell application "Keynote"
+			tell slide w of theDoc
+				repeat with k from (count of iwork items) to 1 by -1
+					try
+						set itm to iwork item k
+						set p to position of itm
+						set ww to width of itm
+						set hh to height of itm
+						set x to item 1 of p
+						set y to item 2 of p
+						if (x > 700 and y > 950 and ww < 60) or not my overlaps_page(x, y, ww, hh) or my is_top_badge(x, y, ww, hh) then
+							delete itm
+						else
+							set position of itm to {x, y + shift_y}
+						end if
+					end try
+				end repeat
+			end tell
 		end tell
-	end tell
-	set n_moving to my count_items(theDoc, w)
-	set img_moving to my count_images(theDoc, w)
-	set n_before to my count_items(theDoc, prev_i)
-	set img_before to my count_images(theDoc, prev_i)
-	if n_moving is 0 then
+		set n_moving to my count_items(theDoc, w)
+		set img_moving to my count_images(theDoc, w)
+		set n_before to my count_items(theDoc, prev_i)
+		set img_before to my count_images(theDoc, prev_i)
+		if n_moving is 0 then
+			tell application "Keynote"
+				delete slide w of theDoc
+				delete slide i of theDoc
+			end tell
+			return
+		end if
+		my bring_to_front(theDoc)
+		tell application "Keynote" to set current slide of theDoc to slide w of theDoc
+		delay 0.4
+		my check_front(theDoc)
+		tell application "System Events"
+			keystroke "a" using command down
+			delay 0.3
+			keystroke "c" using command down
+			delay 0.4
+		end tell
+		tell application "Keynote" to set current slide of theDoc to slide prev_i of theDoc
+		delay 0.4
+		my check_front(theDoc)
+		tell application "System Events" to keystroke "v" using command down
+		-- wait until the paste lands (up to ~8 s): every photo, and the rest
+		-- give or take a built-in placeholder Keynote won't paste
+		set landed to false
+		repeat 40 times
+			delay 0.2
+			if (my count_images(theDoc, prev_i)) >= img_before + img_moving and (my count_items(theDoc, prev_i)) >= n_before + n_moving - 2 then
+				set landed to true
+				exit repeat
+			end if
+		end repeat
+		if not landed then
+			tell application "Keynote"
+				-- anything that did arrive goes again, so nothing is doubled
+				set n_now to count of iwork items of slide prev_i of theDoc
+				if n_now > n_before then
+					repeat with k from n_now to (n_before + 1) by -1
+						try
+							delete iwork item k of slide prev_i of theDoc
+						end try
+					end repeat
+				end if
+				delete slide w of theDoc
+			end tell
+			set a_n to my shown_number(theDoc, i)
+			set b_n to my shown_number(theDoc, prev_i)
+			error "Condense stopped at slide " & a_n & ": the paste onto slide " & b_n & " didn't land, so slide " & a_n & " was left as it was. Keep Keynote in front and run Condense again."
+		end if
 		tell application "Keynote"
 			delete slide w of theDoc
 			delete slide i of theDoc
 		end tell
-		return
-	end if
-	my bring_to_front(theDoc)
-	tell application "Keynote" to set current slide of theDoc to slide w of theDoc
-	delay 0.4
-	my check_front(theDoc)
-	tell application "System Events"
-		keystroke "a" using command down
-		delay 0.3
-		keystroke "c" using command down
-		delay 0.4
-	end tell
-	tell application "Keynote" to set current slide of theDoc to slide prev_i of theDoc
-	delay 0.4
-	my check_front(theDoc)
-	tell application "System Events" to keystroke "v" using command down
-	-- wait until the paste lands (up to ~8 s): every photo, and the rest
-	-- give or take a built-in placeholder Keynote won't paste
-	set landed to false
-	repeat 40 times
-		delay 0.2
-		if (my count_images(theDoc, prev_i)) >= img_before + img_moving and (my count_items(theDoc, prev_i)) >= n_before + n_moving - 2 then
-			set landed to true
-			exit repeat
-		end if
-	end repeat
-	if not landed then
-		tell application "Keynote"
-			-- anything that did arrive goes again, so nothing is doubled
-			set n_now to count of iwork items of slide prev_i of theDoc
-			if n_now > n_before then
-				repeat with k from n_now to (n_before + 1) by -1
-					try
-						delete iwork item k of slide prev_i of theDoc
-					end try
-				end repeat
-			end if
-			delete slide w of theDoc
-		end tell
-		set a_n to my shown_number(theDoc, i)
-		set b_n to my shown_number(theDoc, prev_i)
-		error "Condense stopped at slide " & a_n & ": the paste onto slide " & b_n & " didn't land, so slide " & a_n & " was left as it was. Keep Keynote in front and run Condense again."
-	end if
-	tell application "Keynote"
-		delete slide w of theDoc
-		delete slide i of theDoc
-	end tell
+	end timeout
 end merge_into
 
 on count_images(theDoc, i)
@@ -1970,7 +1973,13 @@ on find_asset(fname)
 	set end of cands to (POSIX path of (path to home folder)) & "Library/CloudStorage/Dropbox-BEAREngineering/CA Completed Inspections/CA - Insp - Starter Folder - PRIMARY - MAKE A COPY DO NOT EDIT/Arrows/" & fname
 	if report_folder is not "" then set end of cands to report_folder & "/Arrows/" & fname
 	repeat with c in cands
-		if my file_exists(contents of c) then return contents of c
+		if my file_exists(contents of c) then
+			-- Dropbox may keep it online-only: reading it downloads it
+			try
+				do shell script "/usr/bin/perl -e 'alarm 30; exec @ARGV' /bin/cat " & quoted form of (contents of c) & " > /dev/null"
+			end try
+			return contents of c
+		end if
 	end repeat
 	return ""
 end find_asset
