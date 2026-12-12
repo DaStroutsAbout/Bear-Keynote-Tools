@@ -1,19 +1,22 @@
--- Keynote Tools 3.0 hotkeys (Hammerspoon)
--- Active only while Keynote is the front app.
---   ctrl+alt+1  Organize All Slides (with arrows)
---   ctrl+alt+2  Fix This Slide (reset photo order, with arrows)
---   ctrl+alt+3  Fix This Slide (keep photo order, no arrows)
---   ctrl+alt+4  Condense Slides
---   ctrl+alt+5  Front Pages (cover, intro, conclusion)
+-- BEAR Keynote Tools 3.0 hotkeys (Hammerspoon, optional)
+-- Active only while Keynote is the front app. In a re-inspection report
+-- (from the prep file) 1-4 do the re-inspection versions.
+--   ctrl+alt+1  Organize all pages
+--   ctrl+alt+2  Organize this page (put photos in order / place new photos)
+--   ctrl+alt+3  Organize this page (keep my photo order / snap to grid)
+--   ctrl+alt+4  Condense pages
+--   ctrl+alt+5  Front pages (cover, intro, conclusion)
 -- Install: copy this file to ~/.hammerspoon/ and add  require("bear_keynote")
 -- to ~/.hammerspoon/init.lua, then Reload Config.
 
 local M = {}
 
--- First copy of the script that exists wins.
+-- First copy of the program that exists wins: the shared one in Dropbox.
+local ENGINE = "/Program Files/BEAR Keynote Tools engine.scpt"
 local candidates = {
-  os.getenv("HOME") .. "/Desktop/Keynote Tools 3.0.scpt",
-  os.getenv("HOME") .. "/Library/Application Support/BEAR Keynote Tools/Keynote Tools 3.0.scpt",
+  os.getenv("HOME") .. "/Library/CloudStorage/Dropbox-BEAREngineering/CA Completed Inspections/BEAR Keynote Tools" .. ENGINE,
+  os.getenv("HOME") .. "/Applications/BEAR Keynote Tools" .. ENGINE,
+  os.getenv("HOME") .. "/Desktop/BEAR Keynote Tools" .. ENGINE,
 }
 
 local function scriptPath()
@@ -32,7 +35,7 @@ local function run(program, label)
   end
   local path = scriptPath()
   if not path then
-    hs.alert.show("Keynote Tools 3.0.scpt not found on the Desktop")
+    hs.alert.show("BEAR Keynote Tools program file not found (Dropbox > CA Completed Inspections > BEAR Keynote Tools)")
     return
   end
   hs.alert.show("Keynote Tools: " .. label)
@@ -45,11 +48,11 @@ local function run(program, label)
 end
 
 local keys = {
-  { "1", "organize-all", "Organize All Slides" },
-  { "2", "fix-slide", "Fix This Slide" },
-  { "3", "fix-slide-keep", "Fix This Slide (keep order)" },
-  { "4", "condense", "Condense Slides" },
-  { "5", "front-pages", "Front Pages" },
+  { "1", "organize-all", "Organize all pages" },
+  { "2", "fix-slide", "Organize this page" },
+  { "3", "fix-slide-keep", "Organize this page (keep order)" },
+  { "4", "condense", "Condense pages" },
+  { "5", "front-pages", "Front pages" },
 }
 
 local hotkeys = {}

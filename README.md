@@ -8,27 +8,40 @@ Full user documentation for the three formatting scripts is in **Inspection_Repo
 
 ## Tools
 
-### Keynote Tools 3.0 (V2 template, in testing)
+### BEAR Keynote Tools 3.0 (app, V2 template, in testing)
 
-The version for the V2 report template. Keynote Tools 2.2 stays as it is until 3.0 is proven. Same menu as 2.2, plus a fifth program. Everything is found by what it is (title text, size, style, position), never by slide number.
+One app for every inspector. It replaces Keynote Tools 2.2, Kurt's version and Re-Inspection Tools 2.2; those stay as they are until 3.0 is proven. Everything is found by what it is (title text, size, style, position), never by slide number. The inspector's guide is `docs/How to use BEAR Keynote Tools.html` (it ships in the app folder).
 
-**1: Organize All Slides (with arrows)**
-First does the front pages (Program 5). Then, on every visible "Observed Condition…" page: photos into the grid, Item Image labels made fresh and numbered by position (continuing across cont'd pages), arrows on every photo except the floor elevation map, the page's keyword label (SURFACE DRAINAGE, HORIZONTAL CRACKING, WELL WITHIN GUIDELINE…) deleted, and the body text placed below or beside the photos. Extra photos go on a cont'd page; body text that won't fit goes on a text-only cont'd page. Regional Data pages, floor plans and all other pages are left alone. Running it twice gives the same result.
+**What ships** (`./build.sh` makes `dist/BEAR Keynote Tools/`, the folder that goes in Dropbox under *CA Completed Inspections*):
+- `BEAR Keynote Tools.app`: double-click it with the report open. A menu shows the report, its type and the tools; a progress window and a summary follow.
+- `Program Files/BEAR Keynote Tools engine.scpt` + `Program Files/Arrows/`: the program and the arrow / Re-Inspection label images. The app only finds and runs this file, so the program can be updated without rebuilding the app (macOS keeps the app's permissions). A copy also sits inside the app in case the app is moved alone.
+- `How to use BEAR Keynote Tools.html`, and `Hotkeys (optional)/bear_keynote.lua` (Hammerspoon, ⌃⌥1–5 while Keynote is in front).
 
-**2: Fix One Slide (reset photo order, with arrows)** — Program 1 for the slide showing in Keynote.
+**Report type.** From `_bear/inspection.json` (Mode, per job-contract.md; a warning if its `schema_version` is newer than 1 or its Report File names another report). Older folders: "REINSP" in the folder name or a Re-Inspection Date on page 2 means re-inspection; "drainage only" means drainage. A re-inspection report opens with the re-inspection tools; the menu switches between the two sets.
 
-**3: Fix One Slide (keep photo order, no arrows)** — each photo snaps to its nearest free grid slot in reading order (gaps you left are kept); labels are renumbered; existing arrows are left alone.
+**Standard tools**
+- **Organize all pages.** First the front pages. Then, on every visible "Observed Condition…" page: photos into the grid, Item Image labels made fresh and numbered by position (continuing across cont'd pages), arrows on every photo except the floor elevation map, the page's keyword label (SURFACE DRAINAGE, HORIZONTAL CRACKING, WELL WITHIN GUIDELINE…) deleted, and the body text placed below or beside the photos. Extra photos go on a cont'd page; body text that won't fit goes on a text-only cont'd page. Regional Data pages, floor plans and all other pages are left alone, and so are pages that still hold two sections (condensed). Running it twice gives the same result.
+- **Organize this page – put photos in order**: the same for the page showing in Keynote.
+- **Organize this page – keep my photo order**: each photo snaps to its nearest free grid slot in reading order (gaps you left are kept); labels are renumbered; no new arrows.
+- **Condense pages**: 2.2's merge rule, but only between visible Observed Condition pages; it checks the paste landed before deleting a page, and stops if Keynote or this report isn't in front. Needs Accessibility permission (the app checks and explains).
+- **Front pages only**:
+  - *Cover:* the photo dropped in the cover frame is replaced by its full-resolution original from inside the report, centre-cropped to 727 × 421, with no border. The "Edit Mask" note is deleted. (This saves the report once.)
+  - *Intro:* "Dear XX" gets the client's first name and "built in XX" the year built, from the prep file; prep's loose year cue box is deleted. The letter sits 18 pt under the attachments list and the description 15 pt under the letter, both centred.
+  - *Conclusion:* the visible "XX REPORT" label is deleted. For a homeowner client the HOMEOWNER CONCLUSION block replaces the standard conclusion; for anyone else it is moved off the page.
+  - *Seismic page:* the CGS zone labels are moved just off the page to the right.
+- **Settings → Keep my photo order** (Kurt's way): Organize all pages snaps photos in the order placed instead of resetting it. Kept per Mac in `~/Library/Application Support/BEAR Keynote Tools/settings.plist`.
 
-**4: Condense Slides** — 2.2's merge rule, but only between visible Observed Condition pages, and it checks the paste landed before deleting a page. Keynote must stay in front while it runs (it uses copy/paste).
+**Re-inspection tools**
+- **Organize all pages / this page – place the new photos.** Photos from the original report (in a grid slot within 10 pt, or with their own Item Image label under them) keep their places and numbers. New photos fill the free slots (normal, landscape, wide, then map) with the next Item Image numbers and arrows. Template pages added at this visit (red title or a keyword label) are organized the standard way. Overflow makes cont'd pages.
+- **Snap this page's photos to the grid**: every photo to its nearest slot; labels kept; no arrows.
+- **Condense pages and add Re-Inspection labels**: Condense, then `Re-Inspection_Label.png` (80 wide at 680,7) on every visible page up to one past the last Observed Condition page.
+- **Expand condensed pages**: each section after the first on a condensed page goes onto its own page (by `duplicate slide`, no clipboard), moved to the top; page 2 gets the red Re-Inspection Date / Report Date lines if missing.
 
-**5: Front Pages (cover, intro, conclusion)**
-- **Cover:** the photo dropped in the cover frame is replaced by its full-resolution original from inside the report, centre-cropped to 727 × 421, with no border. The "Edit Mask" note is deleted.
-- **Intro:** "Dear XX" gets the client's first name and "built in XX" the year built, from the prep file in the inspection folder (`job.json` or `_bear/inspection.json`); prep's loose year cue box is deleted. The letter sits 18 pt under the attachments list and the description 15 pt under the letter, both centred (the gap above the letter closes to 8 pt only if the description would run past the page number).
-- **Conclusion:** the visible "XX REPORT" label is deleted. For a homeowner client the HOMEOWNER CONCLUSION block replaces the standard conclusion; for anyone else it is moved off the page.
+**Photo sizes** are recognized with tolerance so older reports work: photo ≥ 140 × 140; wide 434 × 267 or 400–600 wide; landscape 333 × 250 or 300–400 wide and wider than tall; map 668 × 411 or any image ≥ 600 wide.
 
-**Seismic page:** the CGS zone labels ("Landslide", …) are moved just off the page to the right, so whoever writes the report still sees them.
+**Arrows and label images** come from `Program Files/Arrows`, else the PRIMARY starter folder's `Arrows` in Dropbox, else an `Arrows` folder next to the report.
 
-**Running without the menu (hotkeys):** `osascript "Keynote Tools 3.0.scpt" organize-all` (also `fix-slide`, `fix-slide-keep`, `condense`, `front-pages`, or `1`–`5`). `hammerspoon/bear_keynote.lua` puts these on ⌃⌥1–5 while Keynote is in front.
+**Without the app:** `osascript "Program Files/BEAR Keynote Tools engine.scpt" organize-all` (also `fix-slide`, `fix-slide-keep`, `condense`, `front-pages` or `1`–`5`; in a re-inspection report these run the re-inspection versions; and `expand`, `reinsp-organize-all`, `reinsp-organize-slide`, `reinsp-snap`, `reinsp-condense`). The slide programs take an optional slide position in the file (skipped slides counted).
 
 ### Keynote Tools (v2.2)
 
@@ -156,11 +169,14 @@ The primary use case is uploading the resulting `.txt` files into a Claude proje
 
 ## Notes for Developers
 
-### Keynote Tools 3.0
-- The source is `src/Keynote Tools 3.0.applescript` (plain text, so changes show in git). Run `./build.sh` to compile it into `Keynote Tools 3.0.scpt`.
-- Labels are made with `make new text item` and given the font, size and colour of an existing label (Helvetica Bold 12 black if the page has none), so no clipboard is needed. Cont'd pages are made with `duplicate slide`. Only Condense still uses copy/paste.
+### BEAR Keynote Tools 3.0
+- Sources: `src/BEAR Keynote Tools engine.applescript` (the program) and `src/app/BEAR Keynote Tools.applescript` (the app, which only loads the engine and calls `app_main`). Run `./build.sh`; it builds `dist/BEAR Keynote Tools/` and ad-hoc signs the app.
+- To update inspectors, replace `Program Files/BEAR Keynote Tools engine.scpt` in the Dropbox folder. Rebuilding the app changes its signature, so macOS asks everyone for permissions again: only replace the app when it has to change.
+- The app keeps nothing in itself (no changing properties), so the copy in Dropbox never changes when someone runs it.
+- Labels are made with `make new text item` and given the font, size and colour of an existing label (Helvetica Bold 12 black if the page has none), so no clipboard is needed. Cont'd pages and Expand use `duplicate slide`. Only Condense still uses copy/paste.
 - Keynote won't let a script delete a slide's two built-in (empty) placeholder boxes; deletes skip anything Keynote refuses.
-- When a page is split, it is duplicated before anything moves. The copy and the original keep every item in the same order, so photos are matched by their index, never by a parking position (Keynote doesn't always put an item where a script asks when that's far off the page).
+- When a page is split, it is duplicated before anything moves. The copy and the original keep every item in the same order, so photos are matched by their index, never by a parking position.
+- Keynote's `slide number` leaves skipped slides out; the slide showing is found by matching `current slide` against each slide.
 
 ### Keynote Tools 2.2 and earlier
 
