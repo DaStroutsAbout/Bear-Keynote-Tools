@@ -19,11 +19,11 @@
 </head>
 <body>
 <h1>BEAR Keynote Tools 3.0</h1>
-<p class="sub">Organizes the photos, labels and pages of a BEAR foundation &amp; drainage report in Keynote. One app for standard reports, Kurt's way of working, and re-inspections.</p>
+<p class="sub">Organizes the photos, labels and pages of a BEAR foundation &amp; drainage report in Keynote. One app for standard reports (standard or your own manual photo order) and re-inspections.</p>
 
 <h2>Using it</h2>
 <ol>
-  <li>Open your report in Keynote. For a one-page tool, click the page you want in the slide list.</li>
+  <li>Open your report in Keynote. For a <i>This page only</i> tool, click the page you want in the slide list.</li>
   <li>Double-click <b>BEAR Keynote Tools</b> (in Dropbox: <i>CA Completed Inspections &gt; BEAR Keynote Tools</i>). You can drag it to your Dock to keep it handy.</li>
   <li>The menu shows which report it will work on and what kind of report it is. Pick a tool and click <b>Run</b>.</li>
   <li>A progress window shows how far along it is. When it's done, a summary tells you what changed.</li>
@@ -33,30 +33,27 @@
 <h2>Standard tools</h2>
 <table>
   <tr><th>Tool</th><th>What it does</th></tr>
-  <tr><td>Organize all pages</td><td>Every visible Observed Condition page: photos into the grid, Item Image labels made fresh and in order, arrows added (blue for drainage, red for the rest, none on floor elevation maps), keyword labels removed, body text placed below or beside the photos, and cont'd pages added if photos or text don't fit. Also fills in the cover, intro and conclusion from the prep file.</td></tr>
-  <tr><td>Organize this page &ndash; put photos in order</td><td>The page showing in Keynote only, the same way.</td></tr>
-  <tr><td>Organize this page &ndash; keep my photo order</td><td>The page showing in Keynote: each photo snaps to the nearest grid spot in the order you placed it. No new arrows.</td></tr>
-  <tr><td>Condense pages</td><td>Moves short pages up onto the page before when they fit, to make the report shorter. Run it last. It uses copy and paste, so leave the keyboard and mouse alone until it's done.</td></tr>
-  <tr><td>Front pages only</td><td>Cover, intro and conclusion only.</td></tr>
+  <tr><td>Whole report &ndash; organize, standard photo order</td><td>Every visible Observed Condition page: photos into the grid in standard order, Item Image labels made fresh and in order, arrows added (blue for drainage, red for the rest, none on floor elevation maps), keyword labels removed, body text placed below or beside the photos, and cont'd pages added if photos or text don't fit. Also fills in the cover, intro and conclusion from the prep file.</td></tr>
+  <tr><td>Whole report &ndash; organize, keep my manual photo order</td><td>The same, but each photo snaps to the nearest grid spot in the order you placed it (Kurt's version).</td></tr>
+  <tr><td>This page only &ndash; organize, standard photo order</td><td>Only the page showing in Keynote, photos in standard order, with arrows.</td></tr>
+  <tr><td>This page only &ndash; organize, keep my manual photo order</td><td>Only the page showing in Keynote: each photo snaps to the nearest grid spot in the order you placed it. No new arrows.</td></tr>
+  <tr><td>Whole report &ndash; condense pages</td><td>Moves short pages up onto the page before when they fit, to make the report shorter. Run it last. It uses copy and paste, so leave the keyboard and mouse alone until it's done.</td></tr>
 </table>
 
 <h2>Re-inspection tools</h2>
 <p>Re-inspection reports open with these tools. You can switch between the two sets from the menu.</p>
 <table>
   <tr><th>Tool</th><th>What it does</th></tr>
-  <tr><td>Organize all pages &ndash; place the new photos</td><td>Photos from the original report stay where they are and keep their numbers. New photos you dropped onto a page go into the free spots with the next Item Image numbers and arrows. Pages that don't fit get a cont'd page.</td></tr>
-  <tr><td>Organize this page &ndash; place the new photos</td><td>The same, for the page showing in Keynote.</td></tr>
-  <tr><td>Snap this page's photos to the grid</td><td>Every photo on the page snaps to its nearest grid spot. Labels stay; no arrows.</td></tr>
-  <tr><td>Condense pages and add Re-Inspection labels</td><td>Condense, then the Re-Inspection label at the top right of each page.</td></tr>
-  <tr><td>Expand condensed pages</td><td>Puts each section of a condensed original report back on its own page, and adds the red Re-Inspection Date / Report Date lines on page 2. (BEAR prep usually does this for you.)</td></tr>
+  <tr><td>Whole report &ndash; place the new photos</td><td>Photos from the original report stay where they are and keep their numbers. New photos you dropped onto a page go into the free spots with the next Item Image numbers and arrows. Pages that don't fit get a cont'd page.</td></tr>
+  <tr><td>This page only &ndash; place the new photos</td><td>The same, for the page showing in Keynote.</td></tr>
+  <tr><td>This page only &ndash; snap photos to the grid</td><td>Every photo on the page snaps to its nearest grid spot. Labels stay; no arrows.</td></tr>
+  <tr><td>Whole report &ndash; condense pages, add Re-Inspection labels</td><td>Condense, then the Re-Inspection label at the top right of each page.</td></tr>
+  <tr><td>Whole report &ndash; expand condensed pages</td><td>Puts each section of a condensed original report back on its own page, and adds the red Re-Inspection Date / Report Date lines on page 2. (BEAR prep usually does this for you.)</td></tr>
 </table>
-<p>Older reports used other photo and map sizes; the tools recognize those too. Pages that still hold two sections (condensed) are left alone: run Expand first.</p>
+<p>Older reports used other photo and map sizes; the tools recognize those too. Pages that still hold two sections (condensed) are left alone: run <i>Whole report &ndash; expand condensed pages</i> first.</p>
 
 <h2>How it knows the report type</h2>
 <p>From the prep file BEAR prep puts in the inspection folder (<code>_bear/inspection.json</code>). For older folders without it: "REINSP" in the folder name, or a Re-Inspection Date on page 2, means a re-inspection. Everything else is a standard report.</p>
-
-<h2>Settings</h2>
-<p><b>Keep my photo order</b> (off at first): when on, <i>Organize all pages</i> snaps each photo to the nearest grid spot in the order you placed it instead of putting them in order (Kurt's way). Settings are kept for you on your own Mac.</p>
 
 <h2>The first time</h2>
 <ul>
@@ -66,7 +63,7 @@
 </ul>
 
 <h2>Keyboard shortcuts (optional)</h2>
-<p>With <a href="https://www.hammerspoon.org">Hammerspoon</a> installed, copy <code>Hotkeys (optional)/bear_keynote.lua</code> into <code>~/.hammerspoon/</code> and add <code>require("bear_keynote")</code> to <code>~/.hammerspoon/init.lua</code>. Then, while Keynote is in front: Control-Option-1 organize all pages, 2 organize this page, 3 keep my order / snap, 4 condense, 5 front pages. In a re-inspection report, 1&ndash;4 do the re-inspection versions.</p>
+<p>With <a href="https://www.hammerspoon.org">Hammerspoon</a> installed, copy <code>Hotkeys (optional)/bear_keynote.lua</code> into <code>~/.hammerspoon/</code> and add <code>require("bear_keynote")</code> to <code>~/.hammerspoon/init.lua</code>. Then, while Keynote is in front: Control-Option-1 whole report (standard order), 2 this page (standard order), 3 this page (manual order), 4 condense, 5 whole report (manual order). In a re-inspection report they do the re-inspection versions.</p>
 
 <h2>Please don't</h2>
 <ul>

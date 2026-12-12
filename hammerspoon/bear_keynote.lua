@@ -1,11 +1,11 @@
 -- BEAR Keynote Tools 3.0 hotkeys (Hammerspoon, optional)
 -- Active only while Keynote is the front app. In a re-inspection report
--- (from the prep file) 1-4 do the re-inspection versions.
---   ctrl+alt+1  Organize all pages
+-- (from the prep file) 1-5 do the re-inspection versions.
+--   ctrl+alt+1  Organize all pages (put photos in order)
 --   ctrl+alt+2  Organize this page (put photos in order / place new photos)
 --   ctrl+alt+3  Organize this page (keep my photo order / snap to grid)
 --   ctrl+alt+4  Condense pages
---   ctrl+alt+5  Front pages (cover, intro, conclusion)
+--   ctrl+alt+5  Organize all pages, keeping my photo order (Kurt's way)
 -- Install: copy this file to ~/.hammerspoon/ and add  require("bear_keynote")
 -- to ~/.hammerspoon/init.lua, then Reload Config.
 
@@ -60,7 +60,7 @@ local keys = {
   { "2", "fix-slide", "Organize this page" },
   { "3", "fix-slide-keep", "Organize this page (keep order)" },
   { "4", "condense", "Condense pages" },
-  { "5", "front-pages", "Front pages" },
+  { "5", "organize-all-keep", "Organize all pages (keep order)" },
 }
 
 local hotkeys = {}

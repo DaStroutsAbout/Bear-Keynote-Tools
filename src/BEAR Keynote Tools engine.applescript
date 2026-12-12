@@ -9,10 +9,9 @@
 --
 --  * Standard tools: Organize all pages (photos in the grid, Item Image
 --    labels made fresh, arrows, keyword labels deleted, body text placed,
---    cont'd pages; also the front pages), Organize this page (put photos
---    in order, or keep my order), Condense, Front pages.
---  * Kurt's way is a setting (keep my photo order) instead of a separate
---    program.
+--    cont'd pages; also the front pages), either putting the photos in
+--    order or keeping the order they were placed in (Kurt's way),
+--    Organize this page (the same two ways), Condense.
 --  * Re-inspection tools: originals keep their places and numbers, new
 --    photos get the free slots, the next numbers and arrows; Snap to
 --    grid; Condense with Re-Inspection labels; Expand condensed pages.
@@ -21,11 +20,13 @@
 --  * Photos, wide photos, landscape photos and maps are recognized by
 --    size with tolerance (older reports used other sizes).
 --  * Without the app (hotkeys):
---      osascript "BEAR Keynote Tools engine.scpt" organize-all
+--      osascript -e 'on run a' -e 'return (load script (POSIX file
+--        (item 1 of a)))'"'"'s cli_main(rest of a)' -e 'end run' <this file> organize-all
+--    (load it, don't run the file: osascript would save state into it)
 --    Programs: organize-all, fix-slide, fix-slide-keep, condense,
---    front-pages (or 1-5); in a re-inspection report these do the
---    re-inspection versions. Also: expand, reinsp-organize-all,
---    reinsp-organize-slide, reinsp-snap, reinsp-condense.
+--    front-pages (or 1-5), organize-all-keep; in a re-inspection report
+--    these do the re-inspection versions. Also: expand,
+--    reinsp-organize-all, reinsp-organize-slide, reinsp-snap, reinsp-condense.
 --    fix-slide and the slide programs take an optional slide position in
 --    the file, skipped slides included (default: the slide showing).
 -- ============================================================
@@ -40,7 +41,7 @@ property INTRO_MIN_GAP : 8
 property INTRO_BOTTOM : 980
 property INTRO_DESC_MAX : 995
 
-property program_keys : {"organize-all", "fix-slide", "fix-slide-keep", "condense", "front-pages", "expand", "reinsp-organize-all", "reinsp-organize-slide", "reinsp-snap", "reinsp-condense"}
+property program_keys : {"organize-all", "fix-slide", "fix-slide-keep", "condense", "front-pages", "expand", "reinsp-organize-all", "reinsp-organize-slide", "reinsp-snap", "reinsp-condense", "organize-all-keep"}
 
 property label_style : missing value
 property arrow_dir : ""
@@ -85,14 +86,16 @@ on cli_main(argv)
 	set report_folder to my folder_of(theDoc)
 	-- in a re-inspection report the standard keys do the re-inspection versions
 	if (mode of (my detect_mode(theDoc))) is "reinspection" then
-		if prog_key is "organize-all" then set prog_key to "reinsp-organize-all"
+		if prog_key is "organize-all" or prog_key is "organize-all-keep" then set prog_key to "reinsp-organize-all"
 		if prog_key is "fix-slide" then set prog_key to "reinsp-organize-slide"
 		if prog_key is "fix-slide-keep" then set prog_key to "reinsp-snap"
 		if prog_key is "condense" then set prog_key to "reinsp-condense"
 	end if
 	set summary to ""
 	if prog_key is "organize-all" then
-		set summary to my program_organize_all(theDoc, my keeps_photo_order())
+		set summary to my program_organize_all(theDoc, false)
+	else if prog_key is "organize-all-keep" then
+		set summary to my program_organize_all(theDoc, true)
 	else if prog_key is "fix-slide" then
 		set summary to my program_fix_slide(theDoc, false, true)
 	else if prog_key is "fix-slide-keep" then
@@ -1145,7 +1148,7 @@ on program_organize_all(theDoc, keep_order)
 	end repeat
 	set s to "Organized " & n_pages & " Observed Condition pages"
 	if n_added > 0 then set s to s & " and added " & n_added & " cont'd page(s)"
-	if n_condensed > 0 then my add_note(n_condensed & " page(s) hold more than one Observed Condition section (condensed), so they were left alone. Use Expand first to organize them.")
+	if n_condensed > 0 then my add_note(n_condensed & " page(s) hold more than one Observed Condition section (condensed), so they were left alone. Run \"Whole report – expand condensed pages\" (re-inspection tools) first to organize them.")
 	return s & "."
 end program_organize_all
 
@@ -1162,7 +1165,7 @@ on program_fix_slide(theDoc, keep_order, with_arrows)
 		return "Slide " & (my shown_number(theDoc, i)) & " isn't a visible Observed Condition page, so nothing was changed."
 	end if
 	if my is_condensed_page(theDoc, i) then
-		return "Slide " & (my shown_number(theDoc, i)) & " holds more than one Observed Condition section (a condensed page), so nothing was changed. Expand it first, or organize it before condensing."
+		return "Slide " & (my shown_number(theDoc, i)) & " holds more than one Observed Condition section (a condensed page), so nothing was changed. Run \"Whole report – expand condensed pages\" (re-inspection tools) first, or organize pages before condensing."
 	end if
 	if with_arrows then my init_arrows(theDoc)
 	set add to my organize_slide(theDoc, i, keep_order, with_arrows, my start_number(theDoc, i))
@@ -1718,7 +1721,7 @@ on program_reinsp_all(theDoc)
 	end repeat
 	set s to "Checked " & n_pages & " Observed Condition pages for new photos"
 	if n_added > 0 then set s to s & " and added " & n_added & " cont'd page(s)"
-	if n_condensed > 0 then my add_note(n_condensed & " page(s) hold more than one Observed Condition section (condensed), so they were left alone. Use Expand first to organize them.")
+	if n_condensed > 0 then my add_note(n_condensed & " page(s) hold more than one Observed Condition section (condensed), so they were left alone. Run \"Whole report – expand condensed pages\" (re-inspection tools) first to organize them.")
 	return s & "."
 end program_reinsp_all
 
@@ -1732,7 +1735,7 @@ on program_reinsp_slide(theDoc, how)
 		return "Slide " & (my shown_number(theDoc, i)) & " isn't a visible Observed Condition page, so nothing was changed."
 	end if
 	if my is_condensed_page(theDoc, i) then
-		return "Slide " & (my shown_number(theDoc, i)) & " holds more than one Observed Condition section (a condensed page), so nothing was changed. Expand it first, or organize it before condensing."
+		return "Slide " & (my shown_number(theDoc, i)) & " holds more than one Observed Condition section (a condensed page), so nothing was changed. Run \"Whole report – expand condensed pages\" (re-inspection tools) first, or organize pages before condensing."
 	end if
 	if how is "new" then my init_arrows(theDoc)
 	set add to my organize_reinsp_slide(theDoc, i, how, my start_number(theDoc, i))
@@ -1959,29 +1962,6 @@ on mode_name(m)
 	return "Standard inspection"
 end mode_name
 
-on settings_file()
-	return (POSIX path of (path to home folder)) & "Library/Application Support/BEAR Keynote Tools/settings"
-end settings_file
-
-on get_setting(k, dflt)
-	try
-		return do shell script "defaults read " & quoted form of my settings_file() & " " & k
-	on error
-		return dflt
-	end try
-end get_setting
-
-on set_setting_bool(k, b)
-	set f to my settings_file()
-	set yn to "false"
-	if b then set yn to "true"
-	do shell script "mkdir -p " & quoted form of (do shell script "dirname " & quoted form of f) & " && defaults write " & quoted form of f & " " & k & " -bool " & yn
-end set_setting_bool
-
-on keeps_photo_order()
-	return (my get_setting("KeepPhotoOrder", "0")) is "1"
-end keeps_photo_order
-
 -- Program files shipped with the app (Arrows, label image), else the
 -- PRIMARY starter folder in Dropbox, else the report's own folder.
 on find_asset(fname)
@@ -2014,8 +1994,8 @@ end prog_step
 -- =====================================================
 -- THE APP'S MENU
 -- =====================================================
-property STD_ITEMS : {"Organize all pages", "Organize this page - put photos in order", "Organize this page - keep my photo order", "Condense pages", "Front pages only (cover, intro, conclusion)", "Re-inspection tools...", "Settings..."}
-property RE_ITEMS : {"Organize all pages - place the new photos", "Organize this page - place the new photos", "Snap this page's photos to the grid", "Condense pages and add Re-Inspection labels", "Expand condensed pages", "Standard tools...", "Settings..."}
+property STD_ITEMS : {"Whole report – organize, standard photo order", "Whole report – organize, keep my manual photo order", "This page only – organize, standard photo order", "This page only – organize, keep my manual photo order", "Whole report – condense pages", "Switch to re-inspection tools..."}
+property RE_ITEMS : {"Whole report – place the new photos", "This page only – place the new photos", "This page only – snap photos to the grid", "Whole report – condense pages, add Re-Inspection labels", "Whole report – expand condensed pages", "Switch to standard tools..."}
 
 on app_main(edir)
 	my reset_state()
@@ -2031,25 +2011,22 @@ on app_main(edir)
 		set p to "Report: " & dname & return & "Type: " & (my mode_name(mode of M)) & " (" & (why of M) & ")"
 		if (warn of M) is not "" then set p to p & return & return & "Note: " & (warn of M)
 		try
-			set p to p & return & return & "\"This page\" is slide " & (my shown_number(theDoc, my current_slide_index(theDoc))) & ", the one showing in Keynote."
+			set p to p & return & return & "\"This page only\" works on slide " & (my shown_number(theDoc, my current_slide_index(theDoc))) & ", the one showing in Keynote."
 		end try
 		if view_mode is "reinspection" then
 			set items_ to RE_ITEMS
 			set p to p & return & "Re-inspection tools: photos from the original report keep their places and numbers."
-			if (my job_value("Reinspection Expanded")) is "false" then set p to p & return & "This report hasn't been expanded yet: run Expand condensed pages first."
+			if (my job_value("Reinspection Expanded")) is "false" then set p to p & return & "This report hasn't been expanded yet: run Whole report – expand condensed pages first."
 		else
 			set items_ to STD_ITEMS
-			if my keeps_photo_order() then set p to p & return & "Organize all pages keeps your photo order (Settings)."
 		end if
 		set pick to choose from list items_ with title "BEAR Keynote Tools 3.0" with prompt p default items {item 1 of items_} OK button name "Run" cancel button name "Close"
 		if pick is false then return
 		set pick to item 1 of pick
-		if pick is "Re-inspection tools..." then
+		if pick is "Switch to re-inspection tools..." then
 			set view_mode to "reinspection"
-		else if pick is "Standard tools..." then
+		else if pick is "Switch to standard tools..." then
 			set view_mode to "standard"
-		else if pick is "Settings..." then
-			my settings_menu()
 		else
 			set summary to my run_item(pick, theDoc)
 			if summary is not "" then my finish(summary)
@@ -2087,25 +2064,22 @@ on pick_document()
 end pick_document
 
 on run_item(pick, theDoc)
-	if pick is "Organize all pages" then return my program_organize_all(theDoc, my keeps_photo_order())
-	if pick is "Organize this page - put photos in order" then return my program_fix_slide(theDoc, false, true)
-	if pick is "Organize this page - keep my photo order" then return my program_fix_slide(theDoc, true, false)
-	if pick is "Condense pages" then
+	if pick is "Whole report – organize, standard photo order" then return my program_organize_all(theDoc, false)
+	if pick is "Whole report – organize, keep my manual photo order" then return my program_organize_all(theDoc, true)
+	if pick is "This page only – organize, standard photo order" then return my program_fix_slide(theDoc, false, true)
+	if pick is "This page only – organize, keep my manual photo order" then return my program_fix_slide(theDoc, true, false)
+	if pick is "Whole report – condense pages" then
 		if not my ready_to_type(theDoc) then return ""
 		return my program_condense(theDoc)
 	end if
-	if pick starts with "Front pages only" then
-		my front_pages(theDoc)
-		return "Front pages done."
-	end if
-	if pick is "Organize all pages - place the new photos" then return my program_reinsp_all(theDoc)
-	if pick is "Organize this page - place the new photos" then return my program_reinsp_slide(theDoc, "new")
-	if pick is "Snap this page's photos to the grid" then return my program_reinsp_slide(theDoc, "snap")
-	if pick is "Condense pages and add Re-Inspection labels" then
+	if pick is "Whole report – place the new photos" then return my program_reinsp_all(theDoc)
+	if pick is "This page only – place the new photos" then return my program_reinsp_slide(theDoc, "new")
+	if pick is "This page only – snap photos to the grid" then return my program_reinsp_slide(theDoc, "snap")
+	if pick is "Whole report – condense pages, add Re-Inspection labels" then
 		if not my ready_to_type(theDoc) then return ""
 		return my program_reinsp_condense(theDoc)
 	end if
-	if pick is "Expand condensed pages" then return my program_expand(theDoc)
+	if pick is "Whole report – expand condensed pages" then return my program_expand(theDoc)
 	return ""
 end run_item
 
@@ -2124,21 +2098,6 @@ on ready_to_type(theDoc)
 	set ans to button returned of (display dialog "Condense uses copy and paste in Keynote. It takes a minute or two: please don't type or click until it says it's done." buttons {"Cancel", "Condense"} default button "Condense" with title "BEAR Keynote Tools 3.0")
 	return ans is "Condense"
 end ready_to_type
-
-on settings_menu()
-	repeat
-		set keep to my keeps_photo_order()
-		if keep then
-			set it1 to "Organize all pages: keep my photo order (on)"
-		else
-			set it1 to "Organize all pages: keep my photo order (off)"
-		end if
-		set pick to choose from list {it1, "Done"} with title "BEAR Keynote Tools 3.0 - Settings" with prompt "Settings are kept for you on this Mac." & return & return & "Keep my photo order: Organize all pages snaps each photo to the nearest grid spot in the order you placed them, instead of putting them in order (Kurt's way). Click to switch it." default items {"Done"} OK button name "Choose" cancel button name "Done"
-		if pick is false then return
-		if (item 1 of pick) is "Done" then return
-		my set_setting_bool("KeepPhotoOrder", not keep)
-	end repeat
-end settings_menu
 
 -- =====================================================
 -- FRONT PAGES (Program 5, and the start of Program 1)
