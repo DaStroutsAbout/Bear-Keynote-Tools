@@ -43,7 +43,15 @@ local function run(program, label)
     if code ~= 0 then
       hs.alert.show("Keynote Tools stopped: " .. (err or ""):gsub("%s+$", ""), 6)
     end
-  end, { path, program })
+  end, {
+    -- load the program rather than run the file, so osascript never saves
+    -- anything back into the shared copy in Dropbox
+    "-e", "on run argv",
+    "-e", "set E to load script (POSIX file (item 1 of argv))",
+    "-e", "return E's cli_main(rest of argv)",
+    "-e", "end run",
+    path, program,
+  })
   running:start()
 end
 

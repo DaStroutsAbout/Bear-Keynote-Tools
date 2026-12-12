@@ -53,7 +53,13 @@ property engine_dir : ""
 -- =====================================================
 -- ENTRY POINT
 -- =====================================================
+-- The work is in a handler of its own: osascript saves a script's run
+-- handler state back into the file, and this file is shared in Dropbox.
 on run argv
+	return my cli_main(argv)
+end run
+
+on cli_main(argv)
 	set arg1 to ""
 	try
 		if class of argv is list then
@@ -108,7 +114,7 @@ on run argv
 		set summary to my program_reinsp_condense(theDoc)
 	end if
 	return my finish(summary)
-end run
+end cli_main
 
 on finish(summary)
 	set msg to summary
@@ -120,7 +126,8 @@ on finish(summary)
 	end if
 	if from_menu then
 		activate
-		display dialog msg & return & return & "Cmd-Z in Keynote undoes it if something isn't right." buttons {"OK"} default button "OK" with title "BEAR Keynote Tools 3.0"
+		if msg does not contain "nothing was changed" then set msg to msg & return & return & "Cmd-Z in Keynote undoes it if something isn't right."
+		display dialog msg buttons {"OK"} default button "OK" with title "BEAR Keynote Tools 3.0"
 	else
 		display notification summary with title "BEAR Keynote Tools"
 		return msg
@@ -1063,14 +1070,31 @@ end place_body_top
 -- The slide showing in Keynote, as its position in the file. Keynote's own
 -- "slide number" leaves skipped slides out, so it can't be used as an index.
 on current_slide_index(theDoc)
+	-- Keynote's slide number counts only the slides that aren't skipped, so
+	-- the showing slide is the n-th one that isn't skipped (one request,
+	-- instead of comparing slides one by one, which takes ~1 s a slide).
 	tell application "Keynote"
 		set cs to current slide of theDoc
-		set n to count of slides of theDoc
-		repeat with k from 1 to n
+		set sk_cs to skipped of cs
+		set n to slide number of cs
+		set sk to skipped of every slide of theDoc
+	end tell
+	if not sk_cs then
+		set seen to 0
+		repeat with k from 1 to count of sk
+			if not (item k of sk) then
+				set seen to seen + 1
+				if seen is n then return k
+			end if
+		end repeat
+	end if
+	-- a skipped slide is showing: compare slides one by one
+	tell application "Keynote"
+		repeat with k from 1 to count of sk
 			if (slide k of theDoc) is cs then return k
 		end repeat
-		return slide number of cs
 	end tell
+	return n
 end current_slide_index
 
 -- The number Keynote shows for slide i (skipped slides aren't numbered),

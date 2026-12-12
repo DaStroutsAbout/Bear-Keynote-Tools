@@ -41,7 +41,7 @@ One app for every inspector. It replaces Keynote Tools 2.2, Kurt's version and R
 
 **Arrows and label images** come from `Program Files/Arrows`, else the PRIMARY starter folder's `Arrows` in Dropbox, else an `Arrows` folder next to the report.
 
-**Without the app:** `osascript "Program Files/BEAR Keynote Tools engine.scpt" organize-all` (also `fix-slide`, `fix-slide-keep`, `condense`, `front-pages` or `1`–`5`; in a re-inspection report these run the re-inspection versions; and `expand`, `reinsp-organize-all`, `reinsp-organize-slide`, `reinsp-snap`, `reinsp-condense`). The slide programs take an optional slide position in the file (skipped slides counted).
+**Without the app:** `osascript -e 'on run a' -e 'return (load script (POSIX file (item 1 of a)))'"'"'s cli_main(rest of a)' -e 'end run' "Program Files/BEAR Keynote Tools engine.scpt" organize-all` (load it like this rather than `osascript engine.scpt …`: running the file directly makes osascript save the program's state back into it, which would re-sync the shared Dropbox copy every time) (also `fix-slide`, `fix-slide-keep`, `condense`, `front-pages` or `1`–`5`; in a re-inspection report these run the re-inspection versions; and `expand`, `reinsp-organize-all`, `reinsp-organize-slide`, `reinsp-snap`, `reinsp-condense`). The slide programs take an optional slide position in the file (skipped slides counted).
 
 ### Keynote Tools (v2.2)
 
