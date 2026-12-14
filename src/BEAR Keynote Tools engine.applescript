@@ -40,6 +40,13 @@ property INTRO_DESC_GAP : 15
 property INTRO_MIN_GAP : 8
 property INTRO_BOTTOM : 980
 property INTRO_DESC_MAX : 995
+-- Condense: a section moves onto the page before if everything still ends
+-- by CONDENSE_FIT (2.2's rule); room left above CONDENSE_BOTTOM (where the
+-- photo grid ends) is shared out between the sections, at most
+-- CONDENSE_MAX_GAP points each
+property CONDENSE_FIT : 1000
+property CONDENSE_BOTTOM : 950
+property CONDENSE_MAX_GAP : 60
 
 property program_keys : {"organize-all", "fix-slide", "fix-slide-keep", "condense", "front-pages", "expand", "reinsp-organize-all", "reinsp-organize-slide", "reinsp-snap", "reinsp-condense", "organize-all-keep"}
 
@@ -65,6 +72,14 @@ on cli_main(argv)
 	try
 		if class of argv is list then
 			if (count of argv) > 0 then set arg1 to (item 1 of argv) as text
+			-- loaded by a hotkey: the first argument may be this program's own
+			-- path, which says where its Arrows folder is
+			if arg1 ends with ".scpt" then
+				set engine_dir to do shell script "dirname " & quoted form of arg1
+				set argv to rest of argv
+				set arg1 to ""
+				if (count of argv) > 0 then set arg1 to (item 1 of argv) as text
+			end if
 		end if
 	end try
 	-- no argument (double-clicked in Script Editor): the app's menu
@@ -1180,48 +1195,140 @@ end program_fix_slide
 -- Same merge rule as 2.2 (a page moves up onto the page before when it
 -- fits, section_offset apart), but only between visible Observed Condition
 -- pages, and it checks the paste landed before deleting anything.
+-- Smarter condense (Plan 2.3), in two passes:
+-- 1. Measure every visible Observed Condition page, then work out the
+--    fewest pages the sections fit on with tight spacing (a section is
+--    never split or reordered). When several layouts give that same
+--    page count, take the most even one (the fullest page as empty as
+--    possible).
+-- 2. On each page that holds more than one section, share the room
+--    that is left between the sections (up to CONDENSE_MAX_GAP each),
+--    so a page with room breathes and a full page stays tight.
+-- The spacing only uses room that is already free, so it never adds a page.
 on program_condense(theDoc)
-	set section_offset to 0
-	set merged to 0
-	set i to 1
-	set prev_i to 0
-	tell application "Keynote" to set total0 to count of slides of theDoc
-	my prog_start(total0, "Condensing pages")
-	repeat
-		tell application "Keynote" to set nslides to count of slides of theDoc
-		if i > nslides then exit repeat
+	-- pass 1a: measure (nothing changes yet)
+	tell application "Keynote" to set nslides to count of slides of theDoc
+	my prog_start(nslides, "Measuring pages")
+	set runs to {}
+	set cur_run to {}
+	repeat with i from 1 to nslides
 		my prog_step(i, "Slide " & i & " of " & nslides)
 		tell application "Keynote" to set sk to skipped of slide i of theDoc
-		if sk then
-			set i to i + 1
-		else if not my is_condition_title(my slide_title_text(theDoc, i)) then
-			set prev_i to 0
-			set i to i + 1
-		else if prev_i is 0 then
-			set prev_i to i
-			set i to i + 1
-		else
-			set B to my content_bounds(theDoc, i)
-			set did_merge to false
-			if (item 1 of B) then
-				set cur_top to item 2 of B
-				set cur_bottom to item 3 of B
-				set prevB to my content_bounds(theDoc, prev_i)
-				set target_top to (item 3 of prevB) + section_offset
-				if target_top + (cur_bottom - cur_top) <= 1000 then
-					my merge_into(theDoc, i, prev_i, target_top - cur_top)
-					set did_merge to true
-					set merged to merged + 1
-				end if
-			end if
-			if not did_merge then
-				set prev_i to i
-				set i to i + 1
+		if not sk then
+			set is_cond to my is_condition_title(my slide_title_text(theDoc, i))
+			set B to {false, 0, 0}
+			if is_cond then set B to my content_bounds(theDoc, i)
+			if is_cond and (item 1 of B) then
+				set end of cur_run to {i, item 2 of B, item 3 of B}
+			else
+				-- any other visible page (or an empty one) ends the run
+				if (count of cur_run) > 1 then set end of runs to cur_run
+				set cur_run to {}
 			end if
 		end if
 	end repeat
-	return "Condensed: " & merged & " page(s) merged into the page before."
+	if (count of cur_run) > 1 then set end of runs to cur_run
+
+	-- pass 1b + 2: the plan for each run, as {slide, shift} moves onto a page
+	set jobs to {}
+	set spaced to 0
+	repeat with r in runs
+		set r to contents of r
+		repeat with g in my condense_plan(r)
+			set g to contents of g
+			set a to item 1 of g
+			set z to item 2 of g
+			if z > a then
+				set k to z - a + 1
+				set fill to item 3 of (item a of r)
+				repeat with m from (a + 1) to z
+					set fill to fill + (item 3 of (item m of r)) - (item 2 of (item m of r))
+				end repeat
+				set room to CONDENSE_BOTTOM - fill
+				if room < 0 then set room to 0
+				set gap to room / k
+				if gap > CONDENSE_MAX_GAP then set gap to CONDENSE_MAX_GAP
+				set gap to (round gap rounding down)
+				if gap > 0 then set spaced to spaced + 1
+				set cursor to item 3 of (item a of r)
+				set moves to {}
+				repeat with m from (a + 1) to z
+					set blk to item m of r
+					set cursor to cursor + gap
+					set end of moves to {item 1 of blk, cursor - (item 2 of blk)}
+					set cursor to cursor + (item 3 of blk) - (item 2 of blk)
+				end repeat
+				set end of jobs to {item 1 of (item a of r), moves}
+			end if
+		end repeat
+	end repeat
+
+	-- carry it out from the last page back, so the slides still to do keep their place
+	set n_moves to 0
+	repeat with j in jobs
+		set n_moves to n_moves + (count of (item 2 of j))
+	end repeat
+	if n_moves is 0 then return "Condense: nothing was changed. No section fits on the page before it."
+	my prog_start(n_moves, "Condensing pages")
+	set merged to 0
+	repeat with jn from (count of jobs) to 1 by -1
+		set j to item jn of jobs
+		set target_i to item 1 of j
+		set moves to item 2 of j
+		repeat with mn from (count of moves) to 1 by -1
+			set mv to item mn of moves
+			my merge_into(theDoc, item 1 of mv, target_i, item 2 of mv)
+			set merged to merged + 1
+			my prog_step(merged, "Moved " & merged & " of " & n_moves & " page(s)")
+		end repeat
+	end repeat
+	set msg to "Condensed: " & merged & " page(s) merged into the page before."
+	if spaced > 0 then set msg to msg & " Sections spaced out evenly on " & spaced & " page(s) that had room."
+	return msg
 end program_condense
+
+-- r: one run of section pages, each {slide, top, bottom}. Returns the
+-- pages as {first, last, fill} (positions in r): the fewest pages, and of
+-- those the layout whose fullest page is emptiest.
+on condense_plan(r)
+	set n to count of r
+	set best_pages to {0}
+	set best_fill to {0}
+	set best_from to {0}
+	repeat with j from 1 to n
+		set bp to 999999
+		set bf to 999999
+		set bfrom to 0
+		repeat with i from 0 to (j - 1)
+			-- page holding sections i+1 .. j: the first stays where it is
+			set fill to item 3 of (item (i + 1) of r)
+			repeat with m from (i + 2) to j
+				set fill to fill + (item 3 of (item m of r)) - (item 2 of (item m of r))
+			end repeat
+			if (j - i) is 1 or fill <= CONDENSE_FIT then
+				set p to (item (i + 1) of best_pages) + 1
+				set f to item (i + 1) of best_fill
+				if fill > f then set f to fill
+				if p < bp or (p = bp and f < bf) then
+					set bp to p
+					set bf to f
+					set bfrom to i
+				end if
+			end if
+		end repeat
+		set end of best_pages to bp
+		set end of best_fill to bf
+		set end of best_from to bfrom
+	end repeat
+	set groups to {}
+	set j to n
+	repeat while j > 0
+		set i to item (j + 1) of best_from
+		set beginning of groups to {i + 1, j}
+		set j to i
+	end repeat
+	return groups
+end condense_plan
 
 -- {has_content, top, bottom} of what is on the page (page number excluded)
 on content_bounds(theDoc, i)

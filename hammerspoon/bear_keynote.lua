@@ -48,7 +48,7 @@ local function run(program, label)
     -- anything back into the shared copy in Dropbox
     "-e", "on run argv",
     "-e", "set E to load script (POSIX file (item 1 of argv))",
-    "-e", "return E's cli_main(rest of argv)",
+    "-e", "return E's cli_main(argv)",
     "-e", "end run",
     path, program,
   })
