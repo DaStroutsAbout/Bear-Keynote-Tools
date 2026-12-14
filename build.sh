@@ -40,4 +40,6 @@ echo "Built $APP"
 
 if [ -f "docs/How to use BEAR Keynote Tools.html" ]; then cp "docs/How to use BEAR Keynote Tools.html" "$OUT/"; fi
 cp hammerspoon/bear_keynote.lua "$OUT/Hotkeys (optional)/"
+./shortcuts/make_shortcuts.sh "$OUT/Hotkeys (optional)/Shortcuts"
+echo "Built the five hotkey shortcuts"
 echo "Built $OUT"

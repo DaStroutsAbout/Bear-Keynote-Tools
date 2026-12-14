@@ -47,6 +47,9 @@ property INTRO_DESC_MAX : 995
 property CONDENSE_FIT : 1000
 property CONDENSE_BOTTOM : 950
 property CONDENSE_MAX_GAP : 60
+-- a cont'd page of the same section joins at the photo grid's own spacing
+-- (label bottom 350 to the next row at 357)
+property SAME_SECTION_GAP : 7
 
 property program_keys : {"organize-all", "fix-slide", "fix-slide-keep", "condense", "front-pages", "expand", "reinsp-organize-all", "reinsp-organize-slide", "reinsp-snap", "reinsp-condense", "organize-all-keep"}
 
@@ -1227,7 +1230,14 @@ on program_condense(theDoc)
 			set B to {false, 0, 0}
 			if is_cond then set B to my content_bounds(theDoc, i)
 			if is_cond and (item 1 of B) then
-				set end of cur_run to {i, item 2 of B, item 3 of B}
+				-- {slide, top, bottom, height when joined to the page before, same section?, body top}
+				set ttl to my strip_contd(my slide_title_text(theDoc, i))
+				set btop to my body_top(theDoc, i, item 3 of B)
+				set same to false
+				if (count of cur_run) > 0 then set same to (ttl is (item 7 of (last item of cur_run)))
+				set jh to (item 3 of B) - (item 2 of B)
+				if same then set jh to (item 3 of B) - btop + SAME_SECTION_GAP
+				set end of cur_run to {i, item 2 of B, item 3 of B, jh, same, btop, ttl}
 			else
 				-- any other visible page (or an empty one) ends the run
 				if (count of cur_run) > 1 then set end of runs to cur_run
@@ -1247,13 +1257,16 @@ on program_condense(theDoc)
 			set a to item 1 of g
 			set z to item 2 of g
 			if z > a then
-				set k to z - a + 1
+				-- the room is shared between different sections only: a cont'd
+				-- page of the same section just continues under it
+				set k to 1
 				set fill to item 3 of (item a of r)
 				repeat with m from (a + 1) to z
-					set fill to fill + (item 3 of (item m of r)) - (item 2 of (item m of r))
+					set fill to fill + (item 4 of (item m of r))
+					if not (item 5 of (item m of r)) then set k to k + 1
 				end repeat
 				set room to CONDENSE_BOTTOM - fill
-				if room < 0 then set room to 0
+				if room < 0 or k is 1 then set room to 0
 				set gap to room / k
 				if gap > CONDENSE_MAX_GAP then set gap to CONDENSE_MAX_GAP
 				set gap to (round gap rounding down)
@@ -1262,9 +1275,16 @@ on program_condense(theDoc)
 				set moves to {}
 				repeat with m from (a + 1) to z
 					set blk to item m of r
-					set cursor to cursor + gap
-					set end of moves to {item 1 of blk, cursor - (item 2 of blk)}
-					set cursor to cursor + (item 3 of blk) - (item 2 of blk)
+					if item 5 of blk then
+						-- same section: its repeated title goes, the rest sits at the usual spacing
+						set cursor to cursor + SAME_SECTION_GAP
+						set end of moves to {item 1 of blk, cursor - (item 6 of blk), true}
+						set cursor to cursor + (item 3 of blk) - (item 6 of blk)
+					else
+						set cursor to cursor + gap
+						set end of moves to {item 1 of blk, cursor - (item 2 of blk), false}
+						set cursor to cursor + (item 3 of blk) - (item 2 of blk)
+					end if
 				end repeat
 				set end of jobs to {item 1 of (item a of r), moves}
 			end if
@@ -1285,7 +1305,7 @@ on program_condense(theDoc)
 		set moves to item 2 of j
 		repeat with mn from (count of moves) to 1 by -1
 			set mv to item mn of moves
-			my merge_into(theDoc, item 1 of mv, target_i, item 2 of mv)
+			my merge_into(theDoc, item 1 of mv, target_i, item 2 of mv, item 3 of mv)
 			set merged to merged + 1
 			my prog_step(merged, "Moved " & merged & " of " & n_moves & " page(s)")
 		end repeat
@@ -1311,7 +1331,7 @@ on condense_plan(r)
 			-- page holding sections i+1 .. j: the first stays where it is
 			set fill to item 3 of (item (i + 1) of r)
 			repeat with m from (i + 2) to j
-				set fill to fill + (item 3 of (item m of r)) - (item 2 of (item m of r))
+				set fill to fill + (item 4 of (item m of r))
 			end repeat
 			if (j - i) is 1 or fill <= CONDENSE_FIT then
 				set p to (item (i + 1) of best_pages) + 1
@@ -1388,6 +1408,44 @@ on content_bounds(theDoc, i)
 	return {has, top, bottom}
 end content_bounds
 
+-- top of what is on the page below its section title (page number and
+-- Re-Inspection label left out); "bottom" if there is nothing else
+on body_top(theDoc, i, bottom)
+	set t to bottom
+	tell application "Keynote"
+		tell slide i of theDoc
+			set L to {}
+			try
+				set L to L & every image
+			end try
+			try
+				set L to L & every shape
+			end try
+			try
+				set L to L & every group
+			end try
+			try
+				set L to L & every text item
+			end try
+			repeat with itm in L
+				try
+					set p to position of itm
+					set x to item 1 of p
+					set y to item 2 of p
+					set ww to width of itm
+					set hh to height of itm
+					set skip to (x > 700 and y > 950 and ww < 60) or my is_top_badge(x, y, ww, hh) or not my overlaps_page(x, y, ww, hh)
+					if not skip and y < 50 and (class of itm) is text item then
+						if (my trim(object text of itm)) starts with "Observed Condition" then set skip to true
+					end if
+					if not skip and y < t then set t to y
+				end try
+			end repeat
+		end tell
+	end tell
+	return t
+end body_top
+
 on count_items(theDoc, i)
 	tell application "Keynote" to return count of iwork items of slide i of theDoc
 end count_items
@@ -1425,7 +1483,7 @@ end is_top_badge
 -- page prev_i by copy and paste, then deletes page i. The work is done on
 -- a copy of page i: if the paste doesn't land, the copy goes and page i is
 -- left exactly as it was.
-on merge_into(theDoc, i, prev_i, shift_y)
+on merge_into(theDoc, i, prev_i, shift_y, drop_title)
 	-- a busy Keynote can take longer than the usual 2 minutes to answer
 	with timeout of 600 seconds
 		tell application "Keynote" to duplicate slide i of theDoc to after slide i of theDoc
@@ -1441,7 +1499,11 @@ on merge_into(theDoc, i, prev_i, shift_y)
 						set hh to height of itm
 						set x to item 1 of p
 						set y to item 2 of p
-						if (x > 700 and y > 950 and ww < 60) or not my overlaps_page(x, y, ww, hh) or my is_top_badge(x, y, ww, hh) then
+						set is_title to false
+						if drop_title and y < 50 and (class of itm) is text item then
+							set is_title to ((my trim(object text of itm)) starts with "Observed Condition")
+						end if
+						if is_title or (x > 700 and y > 950 and ww < 60) or not my overlaps_page(x, y, ww, hh) or my is_top_badge(x, y, ww, hh) then
 							delete itm
 						else
 							set position of itm to {x, y + shift_y}
@@ -2125,8 +2187,8 @@ end prog_step
 property SETUP_VERSION : "1"
 property SU_DESKTOP : "Put a BEAR Keynote Tools icon on my Desktop"
 property SU_DOCK : "Add BEAR Keynote Tools to my Dock"
-property SU_KEYS : "Turn on the hotkeys (Control-Option-1 to 5 in Keynote)"
-property SU_KEYS_HOW : "Show me how to get the hotkeys (needs the free Hammerspoon app)"
+property SU_KEYS : "Add the hotkeys (Apple's Shortcuts app, built into the Mac)"
+property SU_KEYS_HS : "Use Hammerspoon for the hotkeys instead (if you already use it)"
 property SU_OFFLINE : "Keep the tools downloaded, for use without internet (shows you where to click)"
 
 on setup_note_file()
@@ -2173,24 +2235,23 @@ on setup_mac(first_time)
 		display dialog "Setup couldn't find BEAR Keynote Tools.app next to its program files." buttons {"OK"} default button "OK" with title "BEAR Keynote Tools 3.0" with icon caution
 		return
 	end if
-	set opts to {SU_DESKTOP, SU_DOCK}
-	if my hammerspoon_installed() then
-		set end of opts to SU_KEYS
-	else
-		set end of opts to SU_KEYS_HOW
-	end if
-	set end of opts to SU_OFFLINE
+	set opts to {SU_DESKTOP, SU_DOCK, SU_KEYS, SU_OFFLINE}
+	set defaults_ to opts
+	if my hammerspoon_installed() then set end of opts to SU_KEYS_HS
 	set p to "Choose what to set up on this Mac (Command-click to change the selection)."
 	if first_time then set p to "Welcome! This is the first time BEAR Keynote Tools has run on this Mac." & return & return & p
 	set p to p & return & return & "You only do this once: updates to the tools arrive through Dropbox by themselves. To run it again later, use \"Set up this Mac\" at the bottom of the menu."
-	set pick to choose from list opts with title "BEAR Keynote Tools 3.0 – set up this Mac" with prompt p default items opts OK button name "Set up" cancel button name "Skip" with multiple selections allowed
+	set pick to choose from list opts with title "BEAR Keynote Tools 3.0 – set up this Mac" with prompt p default items defaults_ OK button name "Set up" cancel button name "Skip" with multiple selections allowed
 	my mark_setup_done()
 	if pick is false then return
 	set done to {}
 	if pick contains SU_DESKTOP then set end of done to my setup_desktop_icon(app_p)
 	if pick contains SU_DOCK then set end of done to my setup_dock(app_p)
-	if pick contains SU_KEYS then set end of done to my setup_hotkeys()
-	if pick contains SU_KEYS_HOW then set end of done to "Hotkeys: install Hammerspoon from hammerspoon.org (free), open it once, then run \"Set up this Mac\" again from the menu and choose the hotkeys."
+	if pick contains SU_KEYS_HS then
+		set end of done to my setup_hotkeys()
+	else if pick contains SU_KEYS then
+		set end of done to my setup_shortcuts()
+	end if
 	set msg to ""
 	repeat with d in done
 		set msg to msg & "- " & (contents of d) & return
@@ -2230,6 +2291,36 @@ on setup_dock(app_p)
 		return "Dock: couldn't be added (" & e & "). Drag the Desktop icon into the Dock instead."
 	end try
 end setup_dock
+
+-- The hotkeys as five Apple Shortcuts (signed files in Dropbox, made by
+-- build.sh). Each loads the shared program from Dropbox when it runs, so
+-- updates never need them added again. macOS only lets a person add a
+-- shortcut and give it keys, so setup opens them and says what to click.
+on setup_shortcuts()
+	set d to (my tools_folder()) & "/Hotkeys (optional)/Shortcuts"
+	set files_ to {}
+	try
+		set files_ to paragraphs of (do shell script "cd " & quoted form of d & " && ls *.shortcut")
+	end try
+	if (count of files_) is 0 then return "Hotkeys: the shortcut files aren't in Dropbox, so they weren't added."
+	set have to ""
+	try
+		set have to do shell script "/usr/bin/shortcuts list"
+	end try
+	set opened to 0
+	repeat with f in files_
+		set f to contents of f
+		set nm to text 1 thru -10 of f
+		if (paragraphs of have) does not contain nm then
+			do shell script "open " & quoted form of (d & "/" & f)
+			set opened to opened + 1
+			delay 1.5
+		end if
+	end repeat
+	set keys_ to "In the Shortcuts app, for each BEAR shortcut: click it, click the (i) at the top right, choose Add Keyboard Shortcut and press Control-Option and its number (BEAR 1 = Control-Option-1, and so on). 1 whole report, 2 this page, 3 this page (manual order), 4 condense, 5 whole report (manual order). Also once: Shortcuts > Settings > Advanced > turn on Allow Running Scripts. The first time each runs, click Allow when it asks to control Keynote."
+	if opened is 0 then return "Hotkeys: the five BEAR shortcuts are already in Shortcuts. " & keys_
+	return "Hotkeys: the Shortcuts app opened " & opened & " BEAR shortcut(s): click Add Shortcut on each. Then: " & keys_
+end setup_shortcuts
 
 -- ~/.hammerspoon/bear_keynote.lua becomes a two-line stub that loads the
 -- shared copy in Dropbox, so hotkey updates arrive by themselves
