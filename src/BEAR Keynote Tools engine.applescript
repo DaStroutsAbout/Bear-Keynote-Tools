@@ -145,7 +145,10 @@ on finish(summary)
 	if from_menu then
 		activate
 		if msg does not contain "nothing was changed" then set msg to msg & return & return & "Cmd-Z in Keynote undoes it if something isn't right."
-		display dialog msg buttons {"OK"} default button "OK" with title "BEAR Keynote Tools 3.0"
+		-- closes by itself: a few seconds, longer when there are notes to read
+		set secs to 4
+		if (count of run_notes) > 0 then set secs to 12
+		display dialog msg buttons {"OK"} default button "OK" with title "BEAR Keynote Tools 3.0" giving up after secs
 	else
 		display notification summary with title "BEAR Keynote Tools"
 		return msg
@@ -2211,8 +2214,13 @@ on ready_to_type(theDoc)
 		if ans is "Open System Settings" then open location "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
 		return false
 	end if
-	set ans to button returned of (display dialog "Condense uses copy and paste in Keynote. It takes a minute or two: please don't type or click until it says it's done." buttons {"Cancel", "Condense"} default button "Condense" with title "BEAR Keynote Tools 3.0")
-	return ans is "Condense"
+	-- a heads-up that starts Condense by itself after 3 seconds (Cancel still stops it)
+	try
+		display dialog "Condense uses copy and paste in Keynote. It takes a minute or two: please don't type or click until it says it's done." & return & return & "Starting in 3 seconds..." buttons {"Cancel", "Start now"} default button "Start now" cancel button "Cancel" with title "BEAR Keynote Tools 3.0" giving up after 3
+	on error number -128
+		return false
+	end try
+	return true
 end ready_to_type
 
 -- =====================================================

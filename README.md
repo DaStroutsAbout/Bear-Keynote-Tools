@@ -13,7 +13,7 @@ Full user documentation for the three formatting scripts is in **Inspection_Repo
 One app for every inspector. It replaces Keynote Tools 2.2, Kurt's version and Re-Inspection Tools 2.2; those stay as they are until 3.0 is proven. Everything is found by what it is (title text, size, style, position), never by slide number. The inspector's guide is `docs/How to use BEAR Keynote Tools.html` (it ships in the app folder).
 
 **What ships** (`./build.sh` makes `dist/BEAR Keynote Tools/`, the folder that goes in Dropbox under *CA Completed Inspections*):
-- `BEAR Keynote Tools.app`: double-click it with the report open. A menu shows the report, its type and the tools, each labelled *Whole report* or *This page only*; a progress window and a summary follow.
+- `BEAR Keynote Tools.app`: double-click it with the report open. A menu shows the report, its type and the tools, each labelled *Whole report* or *This page only*; a progress window and a summary follow. The summary closes itself (4 s, 12 s with notes) and the Condense heads-up starts on its own after 3 s, so nothing needs a click.
 - `Program Files/BEAR Keynote Tools engine.scpt` + `Program Files/Arrows/`: the program and the arrow / Re-Inspection label images. The app only finds and runs this file, so the program can be updated without rebuilding the app (macOS keeps the app's permissions). A copy also sits inside the app in case the app is moved alone.
 - `How to use BEAR Keynote Tools.html`, and `Hotkeys (optional)/bear_keynote.lua` (Hammerspoon, ⌃⌥1–5 while Keynote is in front: 1 whole report, 2 this page, 3 this page manual order, 4 condense, 5 whole report manual order).
 
