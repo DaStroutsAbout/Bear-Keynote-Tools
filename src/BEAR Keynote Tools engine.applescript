@@ -2364,8 +2364,14 @@ on replace_xx(theDoc, i, k, txt, marker, new_val)
 	set p to o + (length of marker)
 	tell application "Keynote"
 		tell text item k of slide i of theDoc
+			-- the template's "XX" is bold: the name or year takes the font of
+			-- the text just before it, to match the rest of the paragraph
+			set f to font of character (p - 1) of object text
 			set character p of object text to new_val
 			delete character (p + (length of new_val)) of object text
+			try
+				set font of characters p thru (p + (length of new_val) - 1) of object text to f
+			end try
 		end tell
 	end tell
 	return true
