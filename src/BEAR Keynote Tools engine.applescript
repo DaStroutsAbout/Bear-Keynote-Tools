@@ -289,6 +289,11 @@ on file_exists(p)
 	return my shell_ok("test -f " & quoted form of p)
 end file_exists
 
+-- a file, a folder or an app
+on path_exists(p)
+	return my shell_ok("test -e " & quoted form of p)
+end path_exists
+
 -- The job file prep writes into the inspection folder
 -- (_bear/inspection.json; fields in job-contract.md). "" if missing.
 on job_value(k)
@@ -2111,15 +2116,187 @@ on prog_step(k, msg)
 end prog_step
 
 -- =====================================================
+-- THIS MAC'S SETUP (once per Mac)
+-- Everything here stays on the Mac (Desktop, Dock, ~/.hammerspoon and a
+-- note in ~/Library/Application Support/BEAR Keynote Tools), so updates
+-- to the shared copy in Dropbox never undo it or ask for it again. The
+-- hotkeys load straight from Dropbox, so they update by themselves too.
+-- =====================================================
+property SETUP_VERSION : "1"
+property SU_DESKTOP : "Put a BEAR Keynote Tools icon on my Desktop"
+property SU_DOCK : "Add BEAR Keynote Tools to my Dock"
+property SU_KEYS : "Turn on the hotkeys (Control-Option-1 to 5 in Keynote)"
+property SU_KEYS_HOW : "Show me how to get the hotkeys (needs the free Hammerspoon app)"
+property SU_OFFLINE : "Keep the tools downloaded, for use without internet (shows you where to click)"
+
+on setup_note_file()
+	return (POSIX path of (path to home folder)) & "Library/Application Support/BEAR Keynote Tools/setup-done"
+end setup_note_file
+
+on setup_done()
+	return my file_exists(my setup_note_file())
+end setup_done
+
+on mark_setup_done()
+	try
+		set f to my setup_note_file()
+		do shell script "mkdir -p " & quoted form of (do shell script "dirname " & quoted form of f) & " && echo " & SETUP_VERSION & " > " & quoted form of f
+	end try
+end mark_setup_done
+
+-- the app in Dropbox (the program file sits in "Program Files" next to it,
+-- or inside the app as its spare copy)
+on tools_app_path()
+	set d to engine_dir
+	if d contains ".app/" then
+		set o to offset of ".app/" in d
+		return text 1 thru (o + 3) of d
+	end if
+	set a to (do shell script "dirname " & quoted form of d) & "/BEAR Keynote Tools.app"
+	if my path_exists(a) then return a
+	return ""
+end tools_app_path
+
+on tools_folder()
+	set a to my tools_app_path()
+	if a is "" then return ""
+	return do shell script "dirname " & quoted form of a
+end tools_folder
+
+on hammerspoon_installed()
+	return my path_exists("/Applications/Hammerspoon.app")
+end hammerspoon_installed
+
+on setup_mac(first_time)
+	set app_p to my tools_app_path()
+	if app_p is "" then
+		display dialog "Setup couldn't find BEAR Keynote Tools.app next to its program files." buttons {"OK"} default button "OK" with title "BEAR Keynote Tools 3.0" with icon caution
+		return
+	end if
+	set opts to {SU_DESKTOP, SU_DOCK}
+	if my hammerspoon_installed() then
+		set end of opts to SU_KEYS
+	else
+		set end of opts to SU_KEYS_HOW
+	end if
+	set end of opts to SU_OFFLINE
+	set p to "Choose what to set up on this Mac (Command-click to change the selection)."
+	if first_time then set p to "Welcome! This is the first time BEAR Keynote Tools has run on this Mac." & return & return & p
+	set p to p & return & return & "You only do this once: updates to the tools arrive through Dropbox by themselves. To run it again later, use \"Set up this Mac\" at the bottom of the menu."
+	set pick to choose from list opts with title "BEAR Keynote Tools 3.0 – set up this Mac" with prompt p default items opts OK button name "Set up" cancel button name "Skip" with multiple selections allowed
+	my mark_setup_done()
+	if pick is false then return
+	set done to {}
+	if pick contains SU_DESKTOP then set end of done to my setup_desktop_icon(app_p)
+	if pick contains SU_DOCK then set end of done to my setup_dock(app_p)
+	if pick contains SU_KEYS then set end of done to my setup_hotkeys()
+	if pick contains SU_KEYS_HOW then set end of done to "Hotkeys: install Hammerspoon from hammerspoon.org (free), open it once, then run \"Set up this Mac\" again from the menu and choose the hotkeys."
+	set msg to ""
+	repeat with d in done
+		set msg to msg & "- " & (contents of d) & return
+	end repeat
+	if pick contains SU_OFFLINE then
+		set msg to msg & return & "Last step, by hand: Finder now shows the BEAR Keynote Tools folder in Dropbox, highlighted. Right-click it and choose \"Make available offline\". Nothing else in that folder needs touching."
+		try
+			do shell script "open -R " & quoted form of (my tools_folder())
+		end try
+	end if
+	activate
+	display dialog "Setup done:" & return & return & msg buttons {"OK"} default button "OK" with title "BEAR Keynote Tools 3.0 – set up this Mac"
+end setup_mac
+
+-- a Finder alias (not a copy), so the Desktop icon always opens the one shared app
+on setup_desktop_icon(app_p)
+	set dest to (POSIX path of (path to desktop folder)) & "BEAR Keynote Tools"
+	if my path_exists(dest) then return "Desktop icon: there's already a \"BEAR Keynote Tools\" on the Desktop, so it was left alone."
+	try
+		set r to do shell script "/usr/bin/osascript -l JavaScript -e 'ObjC.import(\"Foundation\"); function run(a) { var d = $.NSURL.fileURLWithPath(a[0]).bookmarkDataWithOptionsIncludingResourceValuesForKeysRelativeToURLError(1024, $(), $(), $()); if (d.isNil()) return \"no\"; return $.NSURL.writeBookmarkDataToURLOptionsError(d, $.NSURL.fileURLWithPath(a[1]), 0, $()) ? \"ok\" : \"no\"; }' " & quoted form of app_p & " " & quoted form of dest
+		if r is "ok" then return "Desktop icon: added. Double-click it to open the tools (it opens the shared copy in Dropbox)."
+	end try
+	return "Desktop icon: couldn't be made. In Dropbox, hold Command-Option and drag BEAR Keynote Tools.app onto the Desktop."
+end setup_desktop_icon
+
+on setup_dock(app_p)
+	try
+		set u to do shell script "/usr/bin/osascript -l JavaScript -e 'ObjC.import(\"Foundation\"); function run(a) { return $.NSURL.fileURLWithPath(a[0]).absoluteString.js; }' " & quoted form of app_p
+		set cur to ""
+		try
+			set cur to do shell script "defaults read com.apple.dock persistent-apps"
+		end try
+		if cur contains "BEAR%20Keynote%20Tools.app" then return "Dock: already there."
+		do shell script "defaults write com.apple.dock persistent-apps -array-add " & quoted form of ("<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>" & u & "</string><key>_CFURLStringType</key><integer>15</integer></dict></dict></dict>") & " && killall Dock"
+		return "Dock: added."
+	on error e
+		return "Dock: couldn't be added (" & e & "). Drag the Desktop icon into the Dock instead."
+	end try
+end setup_dock
+
+-- ~/.hammerspoon/bear_keynote.lua becomes a two-line stub that loads the
+-- shared copy in Dropbox, so hotkey updates arrive by themselves
+on setup_hotkeys()
+	set shared to (my tools_folder()) & "/Hotkeys (optional)/bear_keynote.lua"
+	if not my file_exists(shared) then return "Hotkeys: the shared hotkeys file isn't in Dropbox, so they weren't set up."
+	set hs_dir to (POSIX path of (path to home folder)) & ".hammerspoon"
+	set stub to hs_dir & "/bear_keynote.lua"
+	set init to hs_dir & "/init.lua"
+	try
+		do shell script "mkdir -p " & quoted form of hs_dir
+		if my file_exists(stub) then
+			set old to do shell script "cat " & quoted form of stub
+			if old does not contain "BEAR Keynote" and old does not contain "bear_keynote" then return "Hotkeys: ~/.hammerspoon/bear_keynote.lua is someone else's file, so it was left alone."
+			do shell script "cp " & quoted form of stub & " " & quoted form of (stub & ".bak")
+		end if
+		set lua to "-- BEAR Keynote Tools hotkeys: loads the shared copy in Dropbox, so updates arrive by themselves" & linefeed & "return dofile(" & my lua_string(shared) & ")" & linefeed
+		do shell script "printf '%s' " & quoted form of lua & " > " & quoted form of stub
+		set has_line to false
+		if my file_exists(init) then
+			try
+				do shell script "grep -q 'require(\"bear_keynote\")' " & quoted form of init
+				set has_line to true
+			end try
+		end if
+		if not has_line then do shell script "printf '\\nrequire(\"bear_keynote\")\\n' >> " & quoted form of init
+		-- reload Hammerspoon (start it if needed) so the hotkeys work now
+		set reloaded to false
+		try
+			do shell script "for h in /opt/homebrew/bin/hs /usr/local/bin/hs; do [ -x $h ] && $h -c 'hs.reload()' && exit 0; done; exit 1"
+			set reloaded to true
+		end try
+		if not reloaded then
+			do shell script "open -g -a Hammerspoon"
+			return "Hotkeys: set up. If they don't work yet, click the Hammerspoon icon in the menu bar and choose Reload Config. In Keynote: Control-Option-1 whole report, 2 this page, 3 this page (manual order), 4 condense, 5 whole report (manual order)."
+		end if
+		return "Hotkeys: on. In Keynote: Control-Option-1 whole report, 2 this page, 3 this page (manual order), 4 condense, 5 whole report (manual order). Hammerspoon may ask for permissions the first time."
+	on error e
+		return "Hotkeys: couldn't be set up (" & e & ")."
+	end try
+end setup_hotkeys
+
+on lua_string(t)
+	set AppleScript's text item delimiters to "\\"
+	set parts to text items of t
+	set AppleScript's text item delimiters to "\\\\"
+	set t to parts as text
+	set AppleScript's text item delimiters to "\""
+	set parts to text items of t
+	set AppleScript's text item delimiters to "\\\""
+	set t to parts as text
+	set AppleScript's text item delimiters to ""
+	return "\"" & t & "\""
+end lua_string
+
+-- =====================================================
 -- THE APP'S MENU
 -- =====================================================
-property STD_ITEMS : {"Whole report – organize, standard photo order", "Whole report – organize, keep my manual photo order", "This page only – organize, standard photo order", "This page only – organize, keep my manual photo order", "Whole report – condense pages", "Switch to re-inspection tools..."}
-property RE_ITEMS : {"Whole report – place the new photos", "This page only – place the new photos", "This page only – snap photos to the grid", "Whole report – condense pages, add Re-Inspection labels", "Whole report – expand condensed pages", "Switch to standard tools..."}
+property STD_ITEMS : {"Whole report – organize, standard photo order", "Whole report – organize, keep my manual photo order", "This page only – organize, standard photo order", "This page only – organize, keep my manual photo order", "Whole report – condense pages", "Switch to re-inspection tools...", "Set up this Mac (Desktop icon, Dock, hotkeys)..."}
+property RE_ITEMS : {"Whole report – place the new photos", "This page only – place the new photos", "This page only – snap photos to the grid", "Whole report – condense pages, add Re-Inspection labels", "Whole report – expand condensed pages", "Switch to standard tools...", "Set up this Mac (Desktop icon, Dock, hotkeys)..."}
 
 on app_main(edir)
 	my reset_state()
 	set from_menu to true
 	if edir is not "" then set engine_dir to edir
+	-- first launch on this Mac: offer the one-time setup
+	if not my setup_done() then my setup_mac(true)
 	set theDoc to my pick_document()
 	set report_folder to my folder_of(theDoc)
 	set M to my detect_mode(theDoc)
@@ -2146,6 +2323,8 @@ on app_main(edir)
 			set view_mode to "reinspection"
 		else if pick is "Switch to standard tools..." then
 			set view_mode to "standard"
+		else if pick starts with "Set up this Mac" then
+			my setup_mac(false)
 		else
 			set summary to my run_item(pick, theDoc)
 			if summary is not "" then my finish(summary)
